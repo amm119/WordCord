@@ -1,0 +1,2668 @@
+/**
+ * @name WordCord
+ * @author WordCord contributors
+ * @version 1.0.0
+ * @description Discord as a Microsoft Word document: messages on a paginated sheet of paper, channels as a Table of Contents. CSS-only edition (no ribbon); install the full userplugin for the Word 2021 ribbon.
+ * @source https://github.com/amm119/WordCord
+ */
+
+/*
+ * WordCord stylesheet.
+ *
+ * Discord class names carry a changing hash suffix (chatContent_f75fb0),
+ * so every selector matches the stable prefix: [class*="chatContent_"].
+ * Everything is scoped under body, which the plugin adds;
+ * the QuickCSS build simply drops that scope.
+ */
+
+body {
+    /* Word palette */
+    --wc-blue: #2b579a;
+    --wc-blue-dark: #1f4e79;
+    --wc-blue-light: #d6e4f0;
+    --wc-blue-hover: #e8eff7;
+    --wc-canvas: #e6e6e6;
+    --wc-paper: #ffffff;
+    --wc-ink: #262626;
+    --wc-muted: #595959;
+    --wc-line: #d4d4d4;
+    --wc-highlight: #fff2cc;
+
+    /* Tunable from plugin settings / ribbon */
+    --wc-paper-width: 816px;
+    --wc-paper-padding-x: 72px;
+    --wc-font-size: 14.5px;
+    --wc-body-font: Calibri, Aptos, "Segoe UI", sans-serif;
+    --wc-text-align: left;
+    --wc-members-display: flex;
+    --wc-avatar-display: block;
+    --wc-avatar-gutter: 52px;
+    --wc-sidebar-display: flex;
+    --wc-guilds-display: flex;
+    --wc-toc-numbers: inline-block;
+    --wc-ruler-display: block;
+    --wc-heading-font: Calibri, Aptos, "Segoe UI", sans-serif;
+    --wc-line-height: 1.55;
+    --wc-para-spacing: 18px;
+    --wc-watermark: "";
+    --wc-paper-border: 0 solid transparent;
+    --wc-paper-outline: none;
+    --wc-columns: 1;
+    --wc-indent-left: 0px;
+    --wc-indent-right: 0px;
+    --wc-paper-margin-left: auto;
+    --wc-paper-margin-right: auto;
+    --wc-paper-rotate: 0deg;
+    --wc-top-offset: 0px;
+    --wc-bottom-offset: 0px;
+
+    font-family: var(--wc-body-font);
+}
+
+body.vc-wordcord-ribbon-on { --wc-top-offset: 176px; }
+body.vc-wordcord-ribbon-on.vc-wordcord-ribbon-collapsed { --wc-top-offset: 66px; }
+body.vc-wordcord-status-on { --wc-bottom-offset: 24px; }
+
+body #app-mount {
+    margin-top: var(--wc-top-offset) !important;
+    height: calc(100dvh - var(--wc-top-offset) - var(--wc-bottom-offset)) !important;
+}
+
+/* Force Discord's own variables to a light Word document, even in dark mode. */
+body .theme-dark,
+body .theme-light,
+body {
+    --background-primary: #ffffff;
+    --background-secondary: #f3f3f3;
+    --background-secondary-alt: #ececec;
+    --background-tertiary: #e6e6e6;
+    --background-floating: #ffffff;
+    --background-accent: #d6e4f0;
+    --background-modifier-hover: rgba(43, 87, 154, 0.08);
+    --background-modifier-active: rgba(43, 87, 154, 0.14);
+    --background-modifier-selected: rgba(43, 87, 154, 0.16);
+    --background-message-hover: rgba(0, 0, 0, 0.03);
+    --background-mentioned: #fff2cc;
+    --background-mentioned-hover: #ffecb3;
+    --channeltextarea-background: #ffffff;
+    --text-normal: #262626;
+    --text-muted: #595959;
+    --text-link: #0563c1;
+    --header-primary: #262626;
+    --header-secondary: #595959;
+    --interactive-normal: #424242;
+    --interactive-hover: #262626;
+    --interactive-active: #1f4e79;
+    --interactive-muted: #a6a6a6;
+    --channels-default: #424242;
+    --channel-icon: #8a8a8a;
+    --scrollbar-auto-thumb: #c6c6c6;
+    --scrollbar-auto-track: transparent;
+    --scrollbar-thin-thumb: #c6c6c6;
+    --scrollbar-thin-track: transparent;
+    --input-background: #ffffff;
+    --modal-background: #ffffff;
+    --modal-footer-background: #f3f3f3;
+    --deprecated-card-bg: #f9f9f9;
+    --background-base-lowest: #e6e6e6;
+    --background-base-lower: #f3f3f3;
+    --background-base-low: #ffffff;
+    --background-surface-high: #ffffff;
+    --background-surface-higher: #ffffff;
+    --background-surface-highest: #f3f3f3;
+    --chat-background: #e6e6e6;
+    --border-subtle: #d4d4d4;
+    --border-strong: #b4b4b4;
+}
+
+body ::selection {
+    background: #b7d7f2;
+}
+
+/* Square everything off: Word has no pill-shaped chrome. */
+body button,
+body input,
+body [class*="searchBar_"],
+body [class*="scrollableContainer_"] {
+    border-radius: 2px !important;
+}
+
+/* ================================================================== */
+/* Server rail -> document thumbnails on a Word-blue rail              */
+/* ================================================================== */
+
+body nav[class*="guilds_"] {
+    display: var(--wc-guilds-display) !important;
+    background: #ffffff !important;
+    width: 64px !important;
+    flex: 0 0 64px;
+    border-right: 1px solid var(--wc-line);
+    box-shadow: none !important;
+}
+
+body [class*="guilds_"] [class*="scroller_"] {
+    background: transparent !important;
+    padding-top: 10px;
+}
+
+body [class*="guilds_"] img,
+body [class*="guilds_"] [class*="childWrapper_"],
+body [class*="guilds_"] [class*="circleIconButton_"],
+body [class*="guilds_"] [class*="wrapper_"] svg {
+    border-radius: 4px !important;
+}
+
+body [class*="guilds_"] [class*="childWrapper_"],
+body [class*="guilds_"] [class*="circleIconButton_"] {
+    background: var(--wc-blue-hover) !important;
+    color: var(--wc-blue-dark) !important;
+    border: 1px solid var(--wc-line);
+}
+
+body [class*="guilds_"] [class*="circleIconButton_"]:hover,
+body [class*="guilds_"] [class*="childWrapper_"]:hover {
+    background: var(--wc-blue-light) !important;
+}
+
+body [class*="guilds_"] [class*="guildSeparator_"] {
+    background: var(--wc-line) !important;
+    width: 32px;
+}
+
+body [class*="guilds_"] [class*="pill_"] {
+    background: var(--wc-blue) !important;
+}
+
+/* ================================================================== */
+/* Channel sidebar -> Navigation Pane / Table of Contents              */
+/* ================================================================== */
+
+body :is([class*="sidebar_"], [class*="sidebarList_"]):has(#channels, [class*="privateChannels_"]):not(:has([class*="guilds_"])) {
+    display: var(--wc-sidebar-display) !important;
+    flex-direction: column;
+    flex: 0 0 auto;
+    width: 284px !important;
+    min-width: 284px;
+    background: #ffffff !important;
+    border-right: 1px solid var(--wc-line);
+    border-radius: 0 !important;
+}
+
+/* Newer Discord always names the channel pane sidebarList_*, even if the
+   #channels id changes, so it is safe to size directly as a fallback. */
+body [class*="sidebarList_"] {
+    display: var(--wc-sidebar-display) !important;
+    flex-direction: column;
+    flex: 0 0 auto;
+    width: 284px !important;
+    min-width: 284px;
+    background: #ffffff !important;
+}
+
+/* The channel-list container must be allowed to fill the pane height,
+   otherwise Discord's virtualized list collapses to a blank area. */
+body :is([class*="sidebar_"], [class*="sidebarList_"]):has(#channels, [class*="privateChannels_"]):not(:has([class*="guilds_"])) > [class*="container_"]:has(#channels, [class*="privateChannels_"]) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body [class*="sidebar_"] [class*="container_"],
+body [class*="privateChannels_"] {
+    background: #ffffff !important;
+}
+
+/* Server name = document title at the top of the Navigation Pane. */
+body [class*="sidebar_"] header,
+body [class*="sidebar_"] [class*="header_"] {
+    background: #ffffff !important;
+    border-bottom: 2px solid var(--wc-blue);
+    box-shadow: none !important;
+}
+
+body [class*="sidebar_"] header [class*="name_"],
+body [class*="sidebar_"] [class*="header_"] [class*="name_"] {
+    font-family: var(--wc-body-font);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--wc-blue-dark);
+}
+
+/* "Table of Contents" caption, sticky above the channel list. */
+body #channels::before,
+body [class*="privateChannels_"] [class*="scroller_"]::before {
+    content: "Table of Contents";
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 14px 18px 8px;
+    background: #ffffff;
+    font-family: var(--wc-body-font);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--wc-blue);
+    border-bottom: 1px solid var(--wc-line);
+    pointer-events: none;
+}
+
+body #channels {
+    counter-reset: wc-page;
+    background: #ffffff !important;
+    padding: 4px 10px 16px 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+/* Category = Heading 1 */
+body #channels [role="button"][aria-expanded] {
+    margin-top: 14px;
+    padding: 2px 4px;
+    color: var(--wc-blue) !important;
+}
+
+body #channels [role="button"][aria-expanded] [class*="name_"],
+body #channels [class*="mainContent_"] [class*="name_"] {
+    font-family: var(--wc-body-font);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: var(--wc-blue) !important;
+}
+
+body #channels [role="button"][aria-expanded]:hover {
+    background: var(--wc-blue-hover);
+}
+
+/* Channel = TOC entry with dotted leader + page number */
+body #channels a[class*="link_"],
+body [class*="privateChannels_"] a[class*="link_"] {
+    counter-increment: wc-page;
+    display: flex;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 3px 6px 3px 14px;
+    border-radius: 0 !important;
+    font-family: var(--wc-body-font);
+    font-size: 13px;
+    color: var(--wc-ink) !important;
+    background: transparent !important;
+}
+
+body #channels a[class*="link_"]::after {
+    content: counter(wc-page);
+    display: var(--wc-toc-numbers, inline-block);
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--wc-muted);
+    white-space: nowrap;
+}
+
+body #channels a[class*="link_"] [class*="name_"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* the dotted leader running to the page number */
+    border-bottom: 1px dotted #b4b4b4;
+    padding-bottom: 1px;
+    color: var(--wc-ink) !important;
+}
+
+/* The # / speaker icon becomes a quiet section mark. */
+body #channels a[class*="link_"] [class*="icon_"] {
+    width: 14px;
+    height: 14px;
+    opacity: 0.45;
+    color: var(--wc-blue);
+}
+
+body #channels a[class*="link_"]:hover,
+body [class*="privateChannels_"] a[class*="link_"]:hover {
+    background: var(--wc-blue-hover) !important;
+}
+
+body #channels [class*="modeSelected_"] a[class*="link_"],
+body #channels a[class*="link_"][aria-current="page"] {
+    background: var(--wc-blue-light) !important;
+    box-shadow: inset 3px 0 0 var(--wc-blue);
+    font-weight: 600;
+}
+
+body #channels [class*="modeUnread_"] a[class*="link_"] [class*="name_"],
+body #channels [class*="modeUnreadImportant_"] a[class*="link_"] [class*="name_"] {
+    font-weight: 700;
+    color: var(--wc-blue-dark);
+}
+
+body #channels [class*="unread_"] {
+    background: var(--wc-blue) !important;
+    border-radius: 0 !important;
+}
+
+/* User panel at the bottom of the Navigation Pane = author card. */
+body [class*="panels_"] {
+    background: #f3f3f3 !important;
+    border-top: 1px solid var(--wc-line);
+    border-radius: 0 !important;
+}
+
+body [class*="panels_"] [class*="username_"],
+body [class*="panels_"] [class*="nameTag_"] {
+    color: var(--wc-ink) !important;
+    font-family: var(--wc-body-font);
+}
+
+/* ================================================================== */
+/* Channel header = document header                                    */
+/* ================================================================== */
+
+body [class*="chat_"] > [class*="title_"],
+body [class*="container_"][class*="themed_"] {
+    background: #f3f3f3 !important;
+    border-bottom: 1px solid var(--wc-line);
+    box-shadow: none !important;
+}
+
+body [class*="title_"] h1,
+body h1[class*="title_"] {
+    font-family: var(--wc-body-font);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--wc-blue-dark) !important;
+}
+
+body [class*="topic_"] {
+    font-family: var(--wc-body-font);
+    font-style: italic;
+    color: var(--wc-muted) !important;
+}
+
+body [class*="searchBar_"] {
+    background: #ffffff !important;
+    border: 1px solid var(--wc-line);
+    color: var(--wc-muted) !important;
+}
+
+/* ================================================================== */
+/* Main chat = gray canvas + centered sheet of paper                   */
+/* ================================================================== */
+
+body [class*="chat_"],
+body [class*="chatContent_"] {
+    background: var(--wc-canvas) !important;
+}
+
+body [class*="messagesWrapper_"] {
+    background: transparent !important;
+    position: relative;
+}
+
+body [class*="messagesWrapper_"]::after {
+    content: var(--wc-watermark);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(-28deg);
+    font-family: var(--wc-heading-font);
+    font-size: clamp(44px, 8vw, 104px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: var(--wc-blue);
+    opacity: 0.11;
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* Ruler above the paper (View -> Ruler toggles --wc-ruler-display). */
+body [class*="messagesWrapper_"]::before {
+    content: "";
+    display: var(--wc-ruler-display);
+    height: 18px;
+    width: min(var(--wc-paper-width), calc(100% - 48px));
+    margin: 10px auto 0;
+    background:
+        repeating-linear-gradient(to right, #8a8a8a 0 1px, transparent 1px 48px) bottom / 100% 9px no-repeat,
+        repeating-linear-gradient(to right, #b4b4b4 0 1px, transparent 1px 12px) bottom / 100% 5px no-repeat,
+        #ffffff;
+    border: 1px solid var(--wc-line);
+    box-sizing: border-box;
+}
+
+/* The sheet itself. */
+body [class*="scrollerInner_"] {
+    width: min(var(--wc-paper-width), calc(100% - 48px));
+    margin: 18px var(--wc-paper-margin-right) 28px var(--wc-paper-margin-left);
+    padding: 52px calc(var(--wc-paper-padding-x) + var(--wc-indent-right)) 72px calc(var(--wc-paper-padding-x) + var(--wc-indent-left)) !important;
+    column-count: var(--wc-columns);
+    column-gap: 42px;
+    transform: rotate(var(--wc-paper-rotate));
+    box-sizing: border-box;
+    background: var(--wc-paper);
+    border: var(--wc-paper-border);
+    outline: var(--wc-paper-outline);
+    outline-offset: -14px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), 0 8px 28px rgba(0, 0, 0, 0.14);
+    min-height: calc(100% - 46px);
+}
+
+body.vc-wordcord-gridlines [class*="scrollerInner_"] {
+    background-image:
+        linear-gradient(to right, rgba(43, 87, 154, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(43, 87, 154, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+
+/* Home -> Show/Hide paragraph marks */
+body.vc-wordcord-show-marks [class*="markup_"]::after {
+    content: " ¶";
+    color: var(--wc-blue, #2b579a);
+    opacity: 0.65;
+}
+
+/* Layout -> Line Numbers */
+body.vc-wordcord-line-numbers [class*="scrollerInner_"] {
+    counter-reset: wc-line;
+}
+
+body.vc-wordcord-line-numbers [class*="message_"] {
+    counter-increment: wc-line;
+    position: relative;
+}
+
+body.vc-wordcord-line-numbers [class*="message_"]::before {
+    content: counter(wc-line);
+    position: absolute;
+    left: -34px;
+    top: 4px;
+    width: 24px;
+    text-align: right;
+    font-size: 11px;
+    color: #a6a6a6;
+}
+
+/* Layout -> Hyphenation */
+body.vc-wordcord-hyphenation [class*="markup_"] {
+    hyphens: auto;
+}
+
+/* Messages = paragraphs */
+body [class*="message_"] {
+    /* gutter for the (square) avatar, collapses when avatars are hidden */
+    padding-left: var(--wc-avatar-gutter) !important;
+    padding-right: 8px !important;
+    margin-top: 2px;
+    background: transparent !important;
+}
+
+body [class*="message_"]:hover {
+    background: rgba(43, 87, 154, 0.04) !important;
+}
+
+body [class*="groupStart_"] {
+    margin-top: var(--wc-para-spacing);
+}
+
+body [class*="contents_"] {
+    font-family: var(--wc-body-font);
+}
+
+body [class*="markup_"] {
+    font-family: var(--wc-body-font);
+    font-size: var(--wc-font-size);
+    line-height: var(--wc-line-height);
+    color: var(--wc-ink) !important;
+    text-align: var(--wc-text-align);
+}
+
+body [class*="markup_"] h1,
+body [class*="markup_"] h2,
+body [class*="markup_"] h3 {
+    font-family: var(--wc-heading-font);
+    color: var(--wc-blue);
+    font-weight: 600;
+}
+
+body [class*="markup_"] a {
+    color: #0563c1 !important;
+    text-decoration: underline;
+}
+
+body [class*="markup_"] blockquote {
+    border-left: 3px solid var(--wc-blue);
+    padding-left: 14px;
+    font-style: italic;
+    color: #404040;
+}
+
+body [class*="markup_"] code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #f3f3f3 !important;
+    border: 1px solid var(--wc-line);
+    border-radius: 2px;
+    color: #262626 !important;
+}
+
+body [class*="markup_"] pre {
+    background: #f9f9f9 !important;
+    border: 1px solid var(--wc-line);
+    border-radius: 0;
+}
+
+/* Author line = paragraph heading */
+body [class*="header_"] [class*="username_"],
+body [class*="username_"] {
+    font-family: var(--wc-heading-font);
+    font-size: calc(var(--wc-font-size) + 0.5px);
+    font-weight: 700;
+    color: var(--wc-blue);
+}
+
+body [class*="timestamp_"] {
+    font-family: var(--wc-body-font);
+    font-size: 11px;
+    font-style: italic;
+    color: #8a8a8a !important;
+}
+
+body [class*="message_"] [class*="avatar_"],
+body [class*="message_"] [class*="avatarDecoration_"],
+body [class*="member_"] [class*="avatarDecoration_"],
+body [class*="panels_"] [class*="avatarDecoration_"] {
+    display: var(--wc-avatar-display) !important;
+}
+
+body [class*="message_"] [class*="avatar_"] {
+    width: 30px;
+    height: 30px;
+    left: 4px !important;
+    border-radius: 3px !important;
+    margin-top: 4px;
+}
+
+body [class*="message_"] [class*="avatar_"] img {
+    border-radius: 3px !important;
+}
+
+/* Mention of you = yellow highlighter */
+body [class*="mentioned_"] {
+    background: var(--wc-highlight) !important;
+    box-shadow: inset 3px 0 0 #e8c547;
+}
+
+body [class*="mention_"] {
+    background: var(--wc-blue-light) !important;
+    color: var(--wc-blue-dark) !important;
+    border-radius: 2px;
+    padding: 0 3px;
+}
+
+/* Date divider = page break */
+body [class*="divider_"] {
+    border-top: 1px solid var(--wc-line) !important;
+    margin: 26px 0 10px;
+}
+
+body [class*="divider_"] span {
+    background: var(--wc-paper) !important;
+    font-family: var(--wc-body-font);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--wc-muted) !important;
+    padding: 0 12px;
+}
+
+body [class*="newMessagesBar_"],
+body [class*="jumpToPresentBar_"] {
+    background: var(--wc-blue) !important;
+    border-radius: 0 !important;
+    font-family: var(--wc-body-font);
+}
+
+/* Embeds / attachments = figures in the document */
+body [class*="embed_"],
+body [class*="attachment_"] {
+    background: #f9f9f9 !important;
+    border: 1px solid var(--wc-line);
+    border-left: 3px solid var(--wc-blue);
+    border-radius: 0 !important;
+    max-width: 100%;
+}
+
+body [class*="imageWrapper_"] img {
+    border-radius: 0 !important;
+}
+
+/* Reactions = review marks */
+body [class*="reaction_"] {
+    background: #ffffff !important;
+    border: 1px solid var(--wc-line) !important;
+    border-radius: 2px !important;
+}
+
+body [class*="reactionMe_"] {
+    background: var(--wc-blue-light) !important;
+    border-color: var(--wc-blue) !important;
+}
+
+/* Typing indicator sits on the canvas under the sheet. */
+body [class*="typing_"] {
+    font-family: var(--wc-body-font);
+    font-style: italic;
+    color: var(--wc-muted) !important;
+}
+
+/* ================================================================== */
+/* Message input = footer of the sheet                                 */
+/* ================================================================== */
+
+body [class*="chat_"] > form,
+body form[class*="form_"] {
+    width: min(var(--wc-paper-width), calc(100% - 48px));
+    margin: 0 auto 18px;
+    padding: 10px var(--wc-paper-padding-x) 14px;
+    box-sizing: border-box;
+    background: var(--wc-paper);
+    border-top: 1px solid var(--wc-line);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+
+body [class*="channelTextArea_"] {
+    background: transparent !important;
+    margin: 0;
+}
+
+body [class*="scrollableContainer_"] {
+    background: #ffffff !important;
+    border: 1px solid #b4b4b4;
+}
+
+body [class*="scrollableContainer_"]:focus-within {
+    border-color: var(--wc-blue);
+    box-shadow: 0 0 0 1px var(--wc-blue);
+}
+
+body [class*="textArea_"],
+body [class*="slateTextArea_"] {
+    font-family: var(--wc-body-font);
+    font-size: var(--wc-font-size);
+    line-height: 1.5;
+    color: var(--wc-ink) !important;
+    caret-color: var(--wc-blue);
+}
+
+body [class*="placeholder_"] {
+    font-family: var(--wc-body-font);
+    font-style: italic;
+    color: #a6a6a6 !important;
+}
+
+/* ================================================================== */
+/* Member list = Comments pane                                         */
+/* ================================================================== */
+
+body [class*="membersWrap_"] {
+    display: var(--wc-members-display) !important;
+    width: 252px !important;
+    min-width: 252px;
+    background: #ffffff !important;
+    border-left: 1px solid var(--wc-line);
+}
+
+body [class*="members_"] {
+    background: #ffffff !important;
+    padding: 6px 8px 16px;
+}
+
+body [class*="members_"]::before {
+    content: "Comments";
+    display: block;
+    padding: 12px 10px 8px;
+    font-family: var(--wc-body-font);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--wc-blue);
+    border-bottom: 1px solid var(--wc-line);
+    margin-bottom: 6px;
+}
+
+body [class*="membersGroup_"] {
+    font-family: var(--wc-body-font);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--wc-blue) !important;
+    padding: 14px 10px 4px;
+}
+
+body [class*="member_"] {
+    border-radius: 0 !important;
+    margin: 0;
+    padding: 4px 8px;
+    border-left: 3px solid transparent;
+}
+
+body [class*="member_"]:hover {
+    background: #fff8e1 !important;
+    border-left-color: #e8c547;
+}
+
+body [class*="member_"] [class*="name_"],
+body [class*="member_"] [class*="username_"] {
+    font-family: var(--wc-body-font);
+    font-size: 13.5px;
+    color: var(--wc-ink) !important;
+}
+
+body [class*="member_"] img {
+    border-radius: 3px !important;
+}
+
+/* ================================================================== */
+/* Menus, popouts, settings = Word dialogs                             */
+/* ================================================================== */
+
+body [role="menu"],
+body [class*="menu_"],
+body [class*="popout_"],
+body [class*="userPopout_"] {
+    background: #ffffff !important;
+    border: 1px solid var(--wc-line);
+    border-radius: 2px !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22) !important;
+    color: var(--wc-ink) !important;
+    font-family: var(--wc-body-font);
+}
+
+body [role="menuitem"]:hover,
+body [class*="item_"][class*="focused_"] {
+    background: var(--wc-blue-hover) !important;
+    color: var(--wc-ink) !important;
+}
+
+body [class*="side_"] [class*="item_"] {
+    font-family: var(--wc-body-font);
+    color: var(--wc-ink) !important;
+    border-radius: 0 !important;
+}
+
+body [class*="side_"] [class*="selected_"] {
+    background: var(--wc-blue-light) !important;
+    box-shadow: inset 3px 0 0 var(--wc-blue);
+}
+
+/* ================================================================== */
+/* Injected ribbon — Microsoft Word 2021 look                          */
+/* ================================================================== */
+
+.vc-wordcord-ribbon {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 176px;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    background: #f3f3f3;
+    border-bottom: 1px solid #d4d4d4;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    color: #262626;
+    user-select: none;
+}
+
+body.vc-wordcord-ribbon-collapsed .vc-wordcord-ribbon { height: 66px; }
+body.vc-wordcord-ribbon-collapsed .vc-wordcord-ribbon-body { display: none; }
+
+/* Title bar */
+.vc-wordcord-titlebar {
+    height: 36px;
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+    background: #ffffff;
+    color: #262626;
+    -webkit-app-region: drag;
+}
+
+.vc-wordcord-logo {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: grid;
+    place-items: center;
+    background: var(--wc-blue, #2b579a);
+    color: #ffffff;
+    font-family: Cambria, Georgia, serif;
+    font-size: 17px;
+    font-weight: 700;
+    border-radius: 2px;
+}
+
+.vc-wordcord-autosave {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #424242;
+    white-space: nowrap;
+}
+
+.vc-wordcord-autosave-toggle {
+    width: 30px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--wc-blue, #2b579a);
+    display: inline-flex;
+    align-items: center;
+    padding: 0 2px;
+    box-sizing: border-box;
+}
+
+.vc-wordcord-autosave-toggle i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    margin-left: auto;
+}
+
+.vc-wordcord-quick-access {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    -webkit-app-region: no-drag;
+}
+
+.vc-wordcord-qa-btn {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    cursor: pointer;
+    padding: 3px;
+}
+
+.vc-wordcord-qa-btn svg { width: 17px; height: 17px; display: block; }
+.vc-wordcord-qa-btn:hover { background: #e8eff7; border-color: #c7dcf2; }
+
+.vc-wordcord-doc-title {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #262626;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vc-wordcord-title-btn {
+    -webkit-app-region: no-drag;
+    background: #ffffff !important;
+    border: 1px solid #d4d4d4 !important;
+    color: #262626 !important;
+    padding: 4px 12px !important;
+    border-radius: 2px;
+}
+
+.vc-wordcord-title-btn:hover { background: #f3f3f3 !important; }
+
+.vc-wordcord-share {
+    -webkit-app-region: no-drag;
+    background: var(--wc-blue, #2b579a) !important;
+    border: 1px solid var(--wc-blue, #2b579a) !important;
+    color: #ffffff !important;
+    padding: 4px 18px !important;
+    border-radius: 2px;
+    font-weight: 600;
+}
+
+.vc-wordcord-share:hover { background: var(--wc-blue-dark, #1f4e79) !important; }
+
+/* Tab strip */
+.vc-wordcord-tabs {
+    height: 30px;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0 8px;
+    background: #f3f3f3;
+}
+
+.vc-wordcord-tab {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 13px !important;
+    font-size: 13px;
+    color: #262626 !important;
+    cursor: pointer;
+}
+
+.vc-wordcord-tab:hover { background: #e8eff7 !important; }
+
+.vc-wordcord-tab-active {
+    background: #ffffff !important;
+    color: var(--wc-blue, #2b579a) !important;
+    font-weight: 600;
+    box-shadow: inset 0 -2.5px 0 var(--wc-blue, #2b579a);
+}
+
+.vc-wordcord-tab-file { font-weight: 400; }
+.vc-wordcord-tab-file:hover { background: #e8eff7 !important; }
+
+.vc-wordcord-tell-me {
+    margin-left: auto;
+    align-self: center;
+    width: 210px;
+    height: 24px;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    color: #262626;
+    background: #ffffff;
+    border: 1px solid #d4d4d4;
+    border-radius: 2px;
+    padding: 2px 8px;
+    outline: none;
+}
+
+.vc-wordcord-tell-me:focus {
+    border-color: var(--wc-blue, #2b579a);
+    box-shadow: 0 0 0 1px var(--wc-blue, #2b579a);
+}
+
+.vc-wordcord-collapse {
+    background: transparent !important;
+    border: 0 !important;
+    color: #595959 !important;
+    cursor: pointer;
+    padding: 0 6px !important;
+}
+
+/* Ribbon body + groups */
+.vc-wordcord-ribbon-body {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 5px 10px 0;
+    background: #ffffff;
+    border-top: 1px solid #e1e1e1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.vc-wordcord-group {
+    display: flex;
+    flex-direction: column;
+    padding: 0 12px;
+    border-right: 1px solid #e1e1e1;
+    flex: 0 0 auto;
+}
+
+.vc-wordcord-group:first-child { padding-left: 2px; }
+.vc-wordcord-group:last-child { border-right: 0; }
+
+.vc-wordcord-group-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+}
+
+.vc-wordcord-group-label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    color: #595959;
+    padding: 2px 0 3px;
+    white-space: nowrap;
+}
+
+.vc-wordcord-group-launcher {
+    position: absolute;
+    right: -6px;
+    bottom: 1px;
+    font-size: 9px;
+    color: #a6a6a6;
+}
+
+.vc-wordcord-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    justify-content: center;
+}
+
+.vc-wordcord-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+/* Buttons with SVG icons */
+.vc-wordcord-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    padding: 3px 6px;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: #262626;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.vc-wordcord-btn-ico {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+.vc-wordcord-btn-ico svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.vc-wordcord-btn-label { line-height: 1.15; }
+
+.vc-wordcord-btn:hover {
+    background: #e8eff7;
+    border-color: #c7dcf2;
+}
+
+.vc-wordcord-btn:active { background: #d6e4f0; }
+
+/* Big vertical icon buttons, like Word's Paste / Table / Zoom */
+.vc-wordcord-btn-big {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 3px;
+    min-width: 54px;
+    max-width: 78px;
+    padding: 6px 4px 4px;
+    font-size: 11.5px;
+    white-space: normal;
+    text-align: center;
+}
+
+.vc-wordcord-btn-big .vc-wordcord-btn-ico svg {
+    width: 30px;
+    height: 30px;
+}
+
+.vc-wordcord-btn-big .vc-wordcord-btn-label {
+    text-align: center;
+    line-height: 1.2;
+}
+
+/* Small square formatting buttons (B I U, alignment, lists...) */
+.vc-wordcord-btn-small {
+    min-width: 26px;
+    height: 25px;
+    justify-content: center;
+    padding: 2px 4px;
+    font-size: 13px;
+}
+
+.vc-wordcord-icon-only .vc-wordcord-btn-label { display: none; }
+.vc-wordcord-icon-only .vc-wordcord-btn-ico svg { width: 19px; height: 19px; }
+
+.vc-wordcord-bold { font-weight: 700; }
+.vc-wordcord-italic { font-style: italic; font-family: Cambria, Georgia, serif; }
+.vc-wordcord-underline { text-decoration: underline; }
+.vc-wordcord-strike { text-decoration: line-through; }
+
+/* Font color / highlight split buttons with color bars */
+.vc-wordcord-color-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.vc-wordcord-color-main {
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px 4px 3px;
+}
+
+.vc-wordcord-color-a {
+    font-size: 14px;
+    line-height: 1;
+    font-weight: 600;
+}
+
+.vc-wordcord-color-bar {
+    width: 18px;
+    height: 4px;
+    display: block;
+}
+
+.vc-wordcord-color-picker {
+    width: 15px;
+    height: 25px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* Selects */
+.vc-wordcord-select {
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    color: #262626;
+    background: #ffffff;
+    border: 1px solid #b4b4b4;
+    border-radius: 2px;
+    padding: 2px 4px;
+    height: 25px;
+}
+
+.vc-wordcord-font-family { width: 134px; }
+.vc-wordcord-font-size { width: 54px; }
+
+.vc-wordcord-mini-label {
+    font-size: 12px;
+    color: #595959;
+    white-space: nowrap;
+}
+
+/* Styles gallery cards (Home) */
+.vc-wordcord-style-card {
+    width: 78px;
+    height: 66px;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: #ffffff;
+    border: 1px solid #d4d4d4;
+    border-radius: 2px;
+    cursor: pointer;
+    overflow: hidden;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+}
+
+.vc-wordcord-style-card:hover {
+    border-color: var(--wc-blue, #2b579a);
+    box-shadow: 0 1px 5px rgba(43, 87, 154, 0.25);
+}
+
+.vc-wordcord-style-preview {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    color: #262626;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.vc-wordcord-style-name {
+    font-size: 11px;
+    color: #424242;
+    text-align: center;
+    padding: 3px 2px;
+    background: #f9f9f9;
+    border-top: 1px solid #e1e1e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vc-wordcord-style-normal .vc-wordcord-style-preview { font-size: 14px; }
+.vc-wordcord-style-nospacing .vc-wordcord-style-preview { font-size: 14px; letter-spacing: -0.5px; }
+.vc-wordcord-style-h1 .vc-wordcord-style-preview { font-size: 17px; font-weight: 600; color: var(--wc-blue, #2b579a); }
+.vc-wordcord-style-h2 .vc-wordcord-style-preview { font-size: 15px; font-weight: 600; color: var(--wc-blue, #2b579a); }
+.vc-wordcord-style-title .vc-wordcord-style-preview { font-size: 21px; font-weight: 300; color: var(--wc-blue-dark, #1f4e79); }
+.vc-wordcord-style-subtitle .vc-wordcord-style-preview { font-size: 14px; font-style: italic; color: #595959; }
+.vc-wordcord-style-quote .vc-wordcord-style-preview { font-size: 14px; font-style: italic; color: #404040; }
+.vc-wordcord-style-intense .vc-wordcord-style-preview { font-size: 14px; font-style: italic; font-weight: 600; color: var(--wc-blue, #2b579a); }
+
+/* Legacy style buttons kept for other tabs */
+.vc-wordcord-style {
+    width: 92px;
+    height: 38px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    text-align: left;
+    padding: 4px 8px;
+    overflow: hidden;
+}
+
+.vc-wordcord-style:hover { border-color: var(--wc-blue, #2b579a); }
+.vc-wordcord-h1 { font-size: 16px; color: var(--wc-blue, #2b579a); font-weight: 600; }
+.vc-wordcord-h2 { font-size: 14px; color: var(--wc-blue, #2b579a); font-weight: 600; }
+.vc-wordcord-quote { font-style: italic; color: #595959; }
+
+/* Theme gallery cards (Design) */
+.vc-wordcord-theme-card {
+    width: 96px;
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 7px 9px 5px;
+    border: 1px solid #d4d4d4;
+    border-radius: 2px;
+    cursor: pointer;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    overflow: hidden;
+}
+
+.vc-wordcord-theme-card:hover {
+    border-color: var(--wc-blue, #2b579a);
+    box-shadow: 0 1px 5px rgba(43, 87, 154, 0.25);
+}
+
+.vc-wordcord-theme-title { font-size: 17px; font-weight: 300; line-height: 1.1; }
+.vc-wordcord-theme-heading { font-size: 11px; font-weight: 600; margin-top: 2px; }
+
+.vc-wordcord-theme-lines {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+}
+
+.vc-wordcord-theme-lines i {
+    display: block;
+    height: 3px;
+    background: #d9d9d9;
+    margin-bottom: 3px;
+}
+
+.vc-wordcord-theme-lines i:last-child { width: 62%; }
+
+.vc-wordcord-theme-name {
+    margin-top: auto;
+    align-self: center;
+    font-size: 11px;
+    color: #424242;
+}
+
+/* Checkbox rows (View -> Show) */
+.vc-wordcord-check-btn { gap: 7px; padding: 3px 6px; }
+
+.vc-wordcord-checkbox {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    border: 1px solid #8a8a8a;
+    border-radius: 2px;
+    color: var(--wc-blue, #2b579a);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* ================================================================== */
+/* Injected status bar                                                 */
+/* ================================================================== */
+
+.vc-wordcord-statusbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 24px;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 0 12px;
+    background: var(--wc-blue, #2b579a);
+    color: #ffffff;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12px;
+    user-select: none;
+}
+
+.vc-wordcord-status-info { white-space: nowrap; }
+.vc-wordcord-status-lang { opacity: 0.9; white-space: nowrap; }
+
+.vc-wordcord-status-zoom {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vc-wordcord-status-zoom .vc-wordcord-btn {
+    color: #ffffff;
+    padding: 0 6px;
+}
+
+.vc-wordcord-status-zoom .vc-wordcord-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: transparent;
+}
+
+.vc-wordcord-zoom {
+    width: 110px;
+    accent-color: #ffffff;
+}
+
+.vc-wordcord-zoom-label {
+    min-width: 38px;
+    text-align: right;
+}
+
+
+/* ================================================================== */
+/* Draw / Design tab controls                                          */
+/* ================================================================== */
+
+.vc-wordcord-btn-active {
+    background: var(--wc-blue-light, #d6e4f0) !important;
+    border-color: var(--wc-blue, #2b579a) !important;
+    color: var(--wc-blue-dark, #1f4e79) !important;
+    font-weight: 600;
+}
+
+.vc-wordcord-swatch {
+    width: 20px;
+    height: 20px;
+    padding: 0 !important;
+    border: 1px solid #b4b4b4 !important;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.vc-wordcord-swatch:hover {
+    outline: 2px solid var(--wc-blue, #2b579a);
+    outline-offset: 1px;
+}
+
+.vc-wordcord-swatch-active {
+    outline: 2px solid var(--wc-blue, #2b579a);
+    outline-offset: 1px;
+}
+
+.vc-wordcord-color-input {
+    width: 26px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #b4b4b4;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.vc-wordcord-text-input {
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    color: #262626;
+    background: #ffffff;
+    border: 1px solid #b4b4b4;
+    border-radius: 2px;
+    padding: 3px 6px;
+    width: 130px;
+}
+
+.vc-wordcord-thickness {
+    width: 90px;
+    accent-color: var(--wc-blue, #2b579a);
+}
+
+.vc-wordcord-draw-canvas {
+    position: fixed;
+    z-index: 860;
+    touch-action: none;
+}
+
+
+.vc-wordcord-preview {
+    max-width: 300px;
+    padding: 5px 8px;
+    background: #fffdf5;
+    border: 1px solid var(--wc-line, #d4d4d4);
+    font-size: 12px;
+    color: #404040;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Mailings -> Highlight Merge Fields */
+body.vc-wordcord-highlight-fields [class*="scrollableContainer_"] {
+    background: #fff8e1 !important;
+    border-color: #e8c547 !important;
+    box-shadow: 0 0 0 1px #e8c547;
+}
+
+/* ================================================================== */
+/* Table of Contents: plain text, role colors, profile tags            */
+/* ================================================================== */
+
+body.vc-wordcord-hide-channel-icons #channels a[class*="link_"] [class*="icon_"],
+body.vc-wordcord-hide-channel-icons [class*="privateChannels_"] a[class*="link_"] [class*="icon_"],
+body.vc-wordcord-hide-channel-icons #channels [role="button"][aria-expanded] [class*="icon_"] {
+    display: none !important;
+}
+
+body.vc-wordcord-plain-role-colors [class*="username_"],
+body.vc-wordcord-plain-role-colors [class*="nickname_"],
+body.vc-wordcord-plain-role-colors [class*="member_"] [class*="name_"],
+body.vc-wordcord-plain-role-colors [class*="member_"] [class*="username_"],
+body.vc-wordcord-plain-role-colors [class*="header_"] [class*="username_"],
+body.vc-wordcord-plain-role-colors [class*="message_"] [class*="username_"] {
+    color: var(--wc-blue) !important;
+}
+
+body.vc-wordcord-hide-profile-tags :is(
+    [class*="message_"],
+    [class*="member_"],
+    [class*="userPopout_"],
+    [class*="profile"],
+    [class*="biteSize_"]
+) :is(
+    [class*="badge_"],
+    [class*="badgeList_"],
+    [class*="profileBadges_"],
+    [class*="botTag_"],
+    [class*="clanTag_"],
+    [class*="guildTag_"],
+    [class*="nameTag_"],
+    [class*="tag_"]
+) {
+    display: none !important;
+}
+
+/* ================================================================== */
+/* Disguise: a normal Word 2021 window showing a selected document     */
+/* ================================================================== */
+
+body.vc-wordcord-disguised {
+    overflow: hidden;
+}
+
+body.vc-wordcord-disguised #app-mount,
+body.vc-wordcord-disguised .vc-wordcord-ribbon,
+body.vc-wordcord-disguised .vc-wordcord-statusbar,
+body.vc-wordcord-disguised .vc-wordcord-draw-canvas {
+    display: none !important;
+}
+
+.vc-wordcord-disguise {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: none;
+    flex-direction: column;
+    background: #f3f3f3;
+    color: #262626;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    user-select: none;
+}
+
+body.vc-wordcord-disguised .vc-wordcord-disguise {
+    display: flex;
+}
+
+.vc-wordcord-disguise-titlebar {
+    height: 32px;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    background: #185abd;
+    color: #ffffff;
+}
+
+.vc-wordcord-disguise-logo {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    color: #185abd;
+    font-family: Cambria, Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.vc-wordcord-disguise-title {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vc-wordcord-disguise-tabs {
+    height: 26px;
+    flex: 0 0 26px;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0 8px;
+    background: #f3f3f3;
+    border-bottom: 1px solid #d4d4d4;
+}
+
+.vc-wordcord-disguise-tab {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 13px;
+    color: #262626;
+}
+
+.vc-wordcord-disguise-tab.active {
+    background: #ffffff;
+    color: #185abd;
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 #ffffff, inset 1px 0 0 #d4d4d4, inset -1px 0 0 #d4d4d4, inset 0 2px 0 #185abd;
+}
+
+.vc-wordcord-disguise-tab.file {
+    background: #185abd;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.vc-wordcord-disguise-ribbon {
+    height: 112px;
+    flex: 0 0 112px;
+    display: flex;
+    align-items: stretch;
+    padding: 4px 8px 2px;
+    background: #ffffff;
+    border-bottom: 1px solid #d4d4d4;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.vc-wordcord-disguise-group {
+    display: flex;
+    flex-direction: column;
+    padding: 0 12px;
+    border-right: 1px solid #e1e1e1;
+}
+
+.vc-wordcord-disguise-group:last-child {
+    border-right: 0;
+}
+
+.vc-wordcord-disguise-group-body {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 4px 6px;
+}
+
+.vc-wordcord-disguise-fake-btn {
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    color: #262626;
+    white-space: nowrap;
+}
+
+.vc-wordcord-disguise-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    padding: 2px 6px;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    color: #262626;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.vc-wordcord-disguise-btn:hover {
+    background: #e8eff7;
+    border-color: #b7d7f2;
+}
+
+.vc-wordcord-disguise-btn:active {
+    background: #d6e4f0;
+}
+
+.vc-wordcord-disguise-btn-ico {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.vc-wordcord-disguise-bold { font-weight: 700; }
+.vc-wordcord-disguise-italic { font-style: italic; font-family: Cambria, Georgia, serif; }
+.vc-wordcord-disguise-underline { text-decoration: underline; }
+.vc-wordcord-disguise-strike { text-decoration: line-through; }
+
+.vc-wordcord-disguise-select {
+    border: 1px solid #b4b4b4;
+    border-radius: 2px;
+    padding: 1px 4px;
+    background: #ffffff;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: #262626;
+    height: 22px;
+}
+
+.vc-wordcord-disguise-swatch {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid #b4b4b4;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.vc-wordcord-disguise-mini {
+    font-size: 11px;
+    color: #595959;
+    margin-right: 2px;
+}
+
+.vc-wordcord-disguise-group-label {
+    text-align: center;
+    font-size: 11px;
+    color: #595959;
+    padding: 1px 0 2px;
+}
+
+.vc-wordcord-disguise-canvas {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #e9e9e9;
+    padding: 20px 24px 40px;
+    box-sizing: border-box;
+}
+
+.vc-wordcord-disguise-page {
+    width: min(816px, 100%);
+    min-height: 1050px;
+    margin: 0 auto;
+    padding: 72px;
+    box-sizing: border-box;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+
+.vc-wordcord-disguise-content {
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: #262626;
+    user-select: text;
+    outline: none;
+    min-height: 900px;
+}
+
+.vc-wordcord-disguise-content h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #185abd;
+    margin: 0 0 14px;
+}
+
+.vc-wordcord-disguise-content h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #185abd;
+    margin: 18px 0 10px;
+}
+
+.vc-wordcord-disguise-content h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1f4e79;
+    margin: 16px 0 8px;
+}
+
+.vc-wordcord-disguise-content p {
+    margin: 0 0 10px;
+}
+
+.vc-wordcord-disguise-content blockquote {
+    margin: 10px 0;
+    padding: 4px 12px;
+    border-left: 3px solid #185abd;
+    color: #404040;
+    font-style: italic;
+}
+
+.vc-wordcord-disguise-content h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1f4e79;
+    margin: 14px 0 6px;
+}
+
+.vc-wordcord-disguise-content h5 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f4e79;
+    margin: 12px 0 6px;
+}
+
+.vc-wordcord-disguise-content ul,
+.vc-wordcord-disguise-content ol {
+    margin: 6px 0 10px;
+    padding-left: 22px;
+}
+
+.vc-wordcord-disguise-content li {
+    margin: 2px 0;
+}
+
+.vc-wordcord-disguise-content a {
+    color: #0563c1;
+    text-decoration: underline;
+}
+
+.vc-wordcord-disguise-content img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 6px 0;
+}
+
+.vc-wordcord-disguise-content table,
+.vc-wordcord-disguise-content .wc-doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 13px;
+}
+
+.vc-wordcord-disguise-content td,
+.vc-wordcord-disguise-content th {
+    border: 1px solid #bfbfbf;
+    padding: 4px 8px;
+    vertical-align: top;
+}
+
+.vc-wordcord-disguise-content td p {
+    margin: 0 0 4px;
+}
+
+.vc-wordcord-disguise-content td p:last-child {
+    margin-bottom: 0;
+}
+
+.vc-wordcord-disguise-status {
+    height: 24px;
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    background: #f3f2f1;
+    border-top: 1px solid #d4d4d4;
+    font-size: 12px;
+    color: #404040;
+}
+
+/* ================================================================== */
+/* Narrow windows: shrink the Navigation Pane, keep the paper usable   */
+/* ================================================================== */
+
+@media (max-width: 1100px) {
+    body :is([class*="sidebar_"], [class*="sidebarList_"]):has(#channels, [class*="privateChannels_"]):not(:has([class*="guilds_"])) {
+        width: 220px !important;
+        min-width: 220px;
+    }
+    body [class*="membersWrap_"] { display: none !important; }
+    body { --wc-paper-padding-x: 36px; }
+    .vc-wordcord-autosave { display: none; }
+}
+
+/* ================================================================== */
+/* Print: only the sheet of paper                                      */
+/* ================================================================== */
+
+@media print {
+    .vc-wordcord-ribbon,
+    .vc-wordcord-statusbar,
+    body nav[class*="guilds_"],
+    body [class*="sidebar_"],
+    body [class*="membersWrap_"],
+    body form[class*="form_"] {
+        display: none !important;
+    }
+
+    body #app-mount {
+        margin-top: 0 !important;
+        height: auto !important;
+    }
+
+    body [class*="scrollerInner_"] {
+        width: 100%;
+        margin: 0;
+        box-shadow: none;
+    }
+}
+
+/* Help pane (Word 2021 Help tab) */
+.vc-wordcord-help-pane {
+    position: fixed;
+    top: var(--wc-top-offset, 176px);
+    right: 0;
+    bottom: var(--wc-bottom-offset, 24px);
+    width: 340px;
+    max-width: 92vw;
+    z-index: 890;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border-left: 1px solid #d4d4d4;
+    box-shadow: -4px 0 18px rgba(0, 0, 0, 0.16);
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    color: #262626;
+}
+
+.vc-wordcord-help-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--wc-blue, #2b579a);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.vc-wordcord-help-close {
+    background: transparent;
+    border: 0;
+    color: #ffffff;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.vc-wordcord-help-search {
+    margin: 12px 14px 8px;
+    height: 30px;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: #262626;
+    background: #ffffff;
+    border: 1px solid #b4b4b4;
+    border-radius: 2px;
+    padding: 4px 9px;
+    outline: none;
+}
+
+.vc-wordcord-help-search:focus {
+    border-color: var(--wc-blue, #2b579a);
+    box-shadow: 0 0 0 1px var(--wc-blue, #2b579a);
+}
+
+.vc-wordcord-help-list {
+    display: flex;
+    flex-direction: column;
+    padding: 0 8px;
+    max-height: 42%;
+    overflow-y: auto;
+}
+
+.vc-wordcord-help-item {
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 2px;
+    padding: 7px 9px;
+    font-family: Calibri, Aptos, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: var(--wc-blue, #2b579a);
+    cursor: pointer;
+}
+
+.vc-wordcord-help-item:hover { background: #e8eff7; }
+.vc-wordcord-help-item-active { background: #e8eff7; font-weight: 600; }
+
+.vc-wordcord-help-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px 20px;
+    border-top: 1px solid #e1e1e1;
+    margin-top: 8px;
+}
+
+.vc-wordcord-help-topic-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--wc-blue-dark, #1f4e79);
+    margin: 0 0 8px;
+}
+
+.vc-wordcord-help-topic-body {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #333333;
+    margin: 0;
+}
+
+/* ================================================================== */
+/* Word Dark Mode (View -> Dark Mode -> Switch Modes)                  */
+/* Dark ribbon/title/tabs/canvas like Word; the page itself can stay   */
+/* light or go dark, exactly like Word's Switch Modes button.          */
+/* ================================================================== */
+
+body.vc-wordcord-dark {
+    --wc-canvas: #171717 !important;
+    --wc-ink: #e8e8e8;
+    --wc-muted: #b3b3b3;
+    --wc-line: #454545;
+    --wc-blue-light: #33475e;
+    --wc-blue-hover: #333333;
+    --wc-highlight: #5c4d00;
+}
+
+body.vc-wordcord-dark.vc-wordcord-dark-page {
+    --wc-paper: #262626 !important;
+}
+
+body.vc-wordcord-dark .theme-dark,
+body.vc-wordcord-dark .theme-light,
+body.vc-wordcord-dark {
+    --background-primary: #262626;
+    --background-secondary: #1f1f1f;
+    --background-secondary-alt: #2b2b2b;
+    --background-tertiary: #171717;
+    --background-floating: #2b2b2b;
+    --background-accent: #33475e;
+    --background-modifier-hover: rgba(255, 255, 255, 0.06);
+    --background-modifier-active: rgba(255, 255, 255, 0.1);
+    --background-modifier-selected: rgba(88, 146, 214, 0.28);
+    --background-message-hover: rgba(255, 255, 255, 0.04);
+    --background-mentioned: #5c4d00;
+    --background-mentioned-hover: #6e5c00;
+    --channeltextarea-background: #2b2b2b;
+    --text-normal: #e8e8e8;
+    --text-muted: #b3b3b3;
+    --text-link: #8ab8e8;
+    --header-primary: #f2f2f2;
+    --header-secondary: #b3b3b3;
+    --interactive-normal: #d4d4d4;
+    --interactive-hover: #ffffff;
+    --interactive-active: #ffffff;
+    --interactive-muted: #8a8a8a;
+    --channels-default: #c8c8c8;
+    --channel-icon: #9a9a9a;
+    --scrollbar-auto-thumb: #555555;
+    --scrollbar-thin-thumb: #555555;
+    --input-background: #2b2b2b;
+    --modal-background: #2b2b2b;
+    --modal-footer-background: #1f1f1f;
+    --deprecated-card-bg: #2b2b2b;
+    --background-base-lowest: #171717;
+    --background-base-lower: #1f1f1f;
+    --background-base-low: #262626;
+    --background-surface-high: #2b2b2b;
+    --background-surface-higher: #333333;
+    --background-surface-highest: #3a3a3a;
+    --chat-background: #171717;
+    --border-subtle: #454545;
+    --border-strong: #5a5a5a;
+}
+
+body.vc-wordcord-dark ::selection { background: #33475e; }
+
+/* Ribbon chrome */
+body.vc-wordcord-dark .vc-wordcord-ribbon {
+    background: #1f1f1f;
+    border-bottom-color: #000000;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-titlebar {
+    background: #262626;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-autosave,
+body.vc-wordcord-dark .vc-wordcord-doc-title { color: #e8e8e8; }
+
+body.vc-wordcord-dark .vc-wordcord-qa-btn:hover {
+    background: #3a3a3a;
+    border-color: #555555;
+}
+
+body.vc-wordcord-dark .vc-wordcord-title-btn {
+    background: #2b2b2b !important;
+    border-color: #454545 !important;
+    color: #e8e8e8 !important;
+}
+
+body.vc-wordcord-dark .vc-wordcord-title-btn:hover { background: #3a3a3a !important; }
+
+body.vc-wordcord-dark .vc-wordcord-tabs { background: #1f1f1f; }
+
+body.vc-wordcord-dark .vc-wordcord-tab { color: #e8e8e8 !important; }
+body.vc-wordcord-dark .vc-wordcord-tab:hover { background: #333333 !important; }
+
+body.vc-wordcord-dark .vc-wordcord-tab-active {
+    background: #262626 !important;
+    color: #8ab8e8 !important;
+    box-shadow: inset 0 -2.5px 0 #5892d6;
+}
+
+body.vc-wordcord-dark .vc-wordcord-tell-me {
+    background: #2b2b2b;
+    border-color: #454545;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-collapse { color: #b3b3b3 !important; }
+
+body.vc-wordcord-dark .vc-wordcord-ribbon-body {
+    background: #262626;
+    border-top-color: #000000;
+}
+
+body.vc-wordcord-dark .vc-wordcord-group { border-right-color: #3d3d3d; }
+body.vc-wordcord-dark .vc-wordcord-group-label { color: #b3b3b3; }
+body.vc-wordcord-dark .vc-wordcord-group-launcher { color: #777777; }
+
+body.vc-wordcord-dark .vc-wordcord-btn { color: #e8e8e8; }
+
+body.vc-wordcord-dark .vc-wordcord-btn:hover {
+    background: #3a3a3a;
+    border-color: #555555;
+}
+
+body.vc-wordcord-dark .vc-wordcord-btn:active { background: #33475e; }
+
+/* Brighten the line icons so they read on the dark ribbon */
+body.vc-wordcord-dark .vc-wordcord-btn-ico svg,
+body.vc-wordcord-dark .vc-wordcord-qa-btn svg {
+    filter: brightness(1.75) saturate(0.85);
+}
+
+body.vc-wordcord-dark .vc-wordcord-select,
+body.vc-wordcord-dark .vc-wordcord-text-input {
+    background: #2b2b2b;
+    border-color: #555555;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-mini-label { color: #b3b3b3; }
+
+body.vc-wordcord-dark .vc-wordcord-style-card,
+body.vc-wordcord-dark .vc-wordcord-theme-card {
+    background: #2b2b2b;
+    border-color: #454545;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-style-preview { color: #e8e8e8; }
+
+body.vc-wordcord-dark .vc-wordcord-style-name,
+body.vc-wordcord-dark .vc-wordcord-theme-name {
+    background: #1f1f1f;
+    border-top-color: #3d3d3d;
+    color: #d4d4d4;
+}
+
+body.vc-wordcord-dark .vc-wordcord-theme-lines i { background: #555555; }
+
+body.vc-wordcord-dark .vc-wordcord-checkbox {
+    background: #2b2b2b;
+    border-color: #777777;
+    color: #8ab8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-statusbar {
+    background: #1f3a5f;
+}
+
+/* Server rail, TOC sidebar, members, chat header, input footer */
+body.vc-wordcord-dark nav[class*="guilds_"] {
+    background: #1a1a1a !important;
+}
+
+body.vc-wordcord-dark [class*="sidebarList_"],
+body.vc-wordcord-dark [class*="sidebar_"] [class*="container_"],
+body.vc-wordcord-dark #channels,
+body.vc-wordcord-dark [class*="membersWrap_"] {
+    background: #1f1f1f !important;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark #channels::before,
+body.vc-wordcord-dark [class*="privateChannels_"] [class*="scroller_"]::before,
+body.vc-wordcord-dark [class*="membersWrap_"]::before {
+    background: #1f1f1f;
+    color: #8ab8e8;
+    border-bottom-color: #3d3d3d;
+}
+
+body.vc-wordcord-dark #channels a[class*="link_"] [class*="name_"] {
+    color: #d4d4d4 !important;
+}
+
+body.vc-wordcord-dark #channels [role="button"][aria-expanded] [class*="name_"] {
+    color: #8ab8e8 !important;
+}
+
+body.vc-wordcord-dark #channels a[class*="link_"]::after {
+    color: #8a8a8a;
+    border-bottom-color: #555555;
+}
+
+body.vc-wordcord-dark #channels a[class*="link_"]:hover {
+    background: #2b2b2b !important;
+}
+
+body.vc-wordcord-dark #channels [class*="modeSelected_"] a[class*="link_"],
+body.vc-wordcord-dark #channels a[class*="link_"][aria-current="page"] {
+    background: #33475e !important;
+}
+
+body.vc-wordcord-dark [class*="chat_"] > [class*="title_"],
+body.vc-wordcord-dark [class*="container_"][class*="themed_"] {
+    background: #1f1f1f !important;
+    color: #e8e8e8;
+    border-bottom-color: #3d3d3d;
+}
+
+body.vc-wordcord-dark form[class*="form_"],
+body.vc-wordcord-dark [class*="channelTextArea_"] {
+    background: #262626 !important;
+    color: #e8e8e8;
+    border-color: #454545;
+}
+
+body.vc-wordcord-dark.vc-wordcord-dark-page form[class*="form_"],
+body.vc-wordcord-dark.vc-wordcord-dark-page [class*="channelTextArea_"] {
+    background: #262626 !important;
+}
+
+body.vc-wordcord-dark [class*="scrollerInner_"] {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+body.vc-wordcord-dark [class*="message_"]:hover {
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Help pane */
+body.vc-wordcord-dark .vc-wordcord-help-pane {
+    background: #262626;
+    border-left-color: #000000;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-help-search {
+    background: #2b2b2b;
+    border-color: #555555;
+    color: #e8e8e8;
+}
+
+body.vc-wordcord-dark .vc-wordcord-help-item { color: #8ab8e8; }
+body.vc-wordcord-dark .vc-wordcord-help-item:hover,
+body.vc-wordcord-dark .vc-wordcord-help-item-active { background: #333333; }
+
+body.vc-wordcord-dark .vc-wordcord-help-content { border-top-color: #3d3d3d; }
+body.vc-wordcord-dark .vc-wordcord-help-topic-title { color: #8ab8e8; }
+body.vc-wordcord-dark .vc-wordcord-help-topic-body { color: #d4d4d4; }
+
+/* Floating W button shown while the WordCord theme is off.
+   Deliberately NOT scoped under body: it must stay visible
+   on the default Discord/Vencord UI so the theme can be turned back on. */
+.vc-wordcord-floating-toggle {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9999;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background: #2b579a;
+    color: #ffffff;
+    font-family: Cambria, Georgia, serif;
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    opacity: 0.85;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.vc-wordcord-floating-toggle:hover {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+.vc-wordcord-power-btn {
+    -webkit-app-region: no-drag;
+    width: 30px;
+    height: 30px;
+}
+
+.vc-wordcord-power-btn svg {
+    width: 19px;
+    height: 19px;
+}
+
+.vc-wordcord-power-btn:hover {
+    background: #fde8e8;
+    border-color: #f0b4b4;
+}
+
+body.vc-wordcord-dark .vc-wordcord-power-btn:hover {
+    background: #4a2b2b;
+    border-color: #7a4444;
+}
+
+/* ================================================================== */
+/* Keep Discord's own buttons visible: server rail, channel actions,   */
+/* user panel, channel header toolbar, message input buttons.          */
+/* ================================================================== */
+
+/* Server rail: room for the pill + 48px icons, scrollable */
+body nav[class*="guilds_"] {
+    width: 72px !important;
+    flex: 0 0 72px;
+    overflow: visible;
+}
+
+body [class*="guilds_"] [class*="scroller_"] {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none;
+}
+
+body [class*="guilds_"] [class*="listItem_"],
+body [class*="guilds_"] [class*="tutorialContainer_"] {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+body [class*="guilds_"] [class*="circleIconButton_"],
+body [class*="guilds_"] [class*="childWrapper_"] {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+}
+
+body [class*="guilds_"] [class*="circleIconButton_"] svg,
+body [class*="guilds_"] [class*="childWrapper_"] svg {
+    width: 24px;
+    height: 24px;
+    opacity: 1 !important;
+    color: var(--wc-blue-dark) !important;
+}
+
+body [class*="guilds_"] [class*="pill_"] {
+    left: 0;
+    z-index: 3;
+    opacity: 1 !important;
+}
+
+/* Channel rows: hover action buttons (invite / settings / edit) must
+   not be squeezed out by the dotted leader + page number. */
+body #channels a[class*="link_"] [class*="name_"] { order: 1; }
+
+body #channels a[class*="link_"] [class*="iconVisibility_"],
+body #channels a[class*="link_"] [class*="actionIcon_"],
+body #channels a[class*="link_"] [class*="actions_"],
+body [class*="privateChannels_"] a[class*="link_"] [class*="iconVisibility_"] {
+    order: 2;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 4px;
+    color: var(--wc-blue) !important;
+    opacity: 0;
+    pointer-events: auto;
+}
+
+body #channels a[class*="link_"]:hover [class*="iconVisibility_"],
+body #channels a[class*="link_"]:focus-within [class*="iconVisibility_"],
+body #channels [class*="modeSelected_"] a[class*="link_"] [class*="iconVisibility_"],
+body #channels a[class*="link_"]:hover [class*="actionIcon_"],
+body [class*="privateChannels_"] a[class*="link_"]:hover [class*="iconVisibility_"] {
+    opacity: 1 !important;
+}
+
+body #channels a[class*="link_"]::after { order: 3; }
+
+/* Category row: the + (create channel) button stays visible */
+body #channels [role="button"][aria-expanded] {
+    display: flex;
+    align-items: center;
+}
+
+body #channels [class*="addButton_"],
+body #channels [role="button"][aria-expanded] [class*="icon_"] {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--wc-blue) !important;
+    opacity: 0.8 !important;
+    pointer-events: auto;
+}
+
+body #channels [class*="addButton_"]:hover { opacity: 1 !important; }
+
+/* Server header (dropdown / boost) buttons */
+body [class*="sidebar_"] header button,
+body [class*="sidebar_"] [class*="header_"] button,
+body [class*="sidebar_"] [class*="header_"] [class*="icon_"] {
+    color: var(--wc-ink) !important;
+    opacity: 1 !important;
+    flex: 0 0 auto;
+}
+
+/* User / voice panel at the bottom of the sidebar */
+body [class*="panels_"] {
+    position: relative;
+    z-index: 3;
+    flex: 0 0 auto;
+    min-height: 52px;
+}
+
+body [class*="panels_"] button {
+    color: var(--wc-ink) !important;
+    opacity: 1 !important;
+    flex: 0 0 auto;
+    pointer-events: auto;
+}
+
+body [class*="panels_"] button:hover {
+    background: var(--wc-blue-hover) !important;
+}
+
+/* Channel header toolbar (threads, pinned, members, search, inbox) */
+body [class*="toolbar_"] button,
+body [class*="toolbar_"] [class*="icon_"],
+body [class*="title_"] [class*="icon_"] {
+    color: #424242 !important;
+    opacity: 1 !important;
+    flex: 0 0 auto;
+}
+
+body.vc-wordcord-dark [class*="toolbar_"] button,
+body.vc-wordcord-dark [class*="toolbar_"] [class*="icon_"],
+body.vc-wordcord-dark [class*="title_"] [class*="icon_"] {
+    color: #d4d4d4 !important;
+}
+
+/* Message input buttons (attach, gift, GIF, sticker, emoji, send) */
+body form[class*="form_"] button {
+    opacity: 0.85 !important;
+    pointer-events: auto;
+}
+
+body form[class*="form_"] button:hover { opacity: 1 !important; }
+
+/* Ribbon: visible horizontal scrollbar so off-screen groups in wide
+   tabs (View, Insert, References...) are discoverable, not "missing". */
+.vc-wordcord-ribbon-body {
+    scrollbar-width: auto;
+}
+
+.vc-wordcord-ribbon-body::-webkit-scrollbar { height: 9px; }
+
+.vc-wordcord-ribbon-body::-webkit-scrollbar-track { background: #f3f3f3; }
+
+.vc-wordcord-ribbon-body::-webkit-scrollbar-thumb {
+    background: #c6c6c6;
+    border-radius: 4px;
+    border: 2px solid #f3f3f3;
+}
+
+body.vc-wordcord-dark .vc-wordcord-ribbon-body::-webkit-scrollbar-track {
+    background: #1f1f1f;
+}
+
+body.vc-wordcord-dark .vc-wordcord-ribbon-body::-webkit-scrollbar-thumb {
+    background: #555555;
+    border-color: #1f1f1f;
+}
+
+/* ================================================================== */
+/* Disguise shares the real WordCord header: the document sits below   */
+/* the real ribbon and above the real status bar. No fake header.      */
+/* ================================================================== */
+
+body.vc-wordcord-disguised #app-mount,
+body.vc-wordcord-disguised .vc-wordcord-draw-canvas {
+    display: none !important;
+}
+
+body.vc-wordcord-disguised .vc-wordcord-ribbon,
+body.vc-wordcord-disguised .vc-wordcord-statusbar {
+    display: flex !important;
+}
+
+.vc-wordcord-disguise {
+    top: var(--wc-top-offset, 176px);
+    bottom: var(--wc-bottom-offset, 24px);
+    left: 0;
+    right: 0;
+    z-index: 850;
+    background: var(--wc-canvas, #e6e6e6);
+}
+
+.vc-wordcord-disguise-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    background: #f3f3f3;
+    border-bottom: 1px solid var(--wc-line, #d4d4d4);
+    font-size: 12.5px;
+}
+
+.vc-wordcord-disguise-bar .vc-wordcord-disguise-title {
+    font-weight: 600;
+    color: var(--wc-blue-dark, #1f4e79);
+    white-space: nowrap;
+}
+
+.vc-wordcord-disguise-hint {
+    flex: 1;
+    color: #595959;
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.vc-wordcord-dark .vc-wordcord-disguise-bar {
+    background: #1f1f1f;
+    border-bottom-color: #3d3d3d;
+}
+
+body.vc-wordcord-dark .vc-wordcord-disguise-hint { color: #b3b3b3; }
+
+body.vc-wordcord-dark.vc-wordcord-dark-page .vc-wordcord-disguise-page {
+    background: #262626;
+    color: #e8e8e8;
+}
+
+/* ================================================================== */
+/* Layout repair: user/voice panels belong at the BOTTOM of the        */
+/* channel sidebar (Discord positions them absolutely). Forcing them   */
+/* into normal flow pushed the whole sidebar + chat down the screen.   */
+/* ================================================================== */
+
+body {
+    --wc-panels-left: 72px;
+}
+
+body [class*="panels_"] {
+    position: absolute !important;
+    left: var(--wc-panels-left, 72px);
+    bottom: 0;
+    width: 284px;
+    max-width: 284px;
+    z-index: 6;
+    flex: none;
+    min-height: 0;
+    box-sizing: border-box;
+}
+
+/* Channel list must not slide under the bottom panels */
+body [class*="sidebarList_"] {
+    padding-bottom: 0;
+}
+
+/* TOC caption must not cover the first channel row */
+body #channels::before,
+body [class*="privateChannels_"] [class*="scroller_"]::before {
+    position: static;
+}
+
+/* Channel names always left-aligned in the TOC, whatever the paper
+   text alignment is set to */
+body #channels a[class*="link_"],
+body #channels a[class*="link_"] [class*="name_"],
+body [class*="privateChannels_"] a[class*="link_"] [class*="name_"] {
+    text-align: left !important;
+}
+
+/* Ribbon groups never clip vertically: checkbox stacks are at most
+   three rows, and group bodies align to the top like Word. */
+.vc-wordcord-group-body {
+    align-items: flex-start;
+    padding-top: 4px;
+}
+
+.vc-wordcord-check-btn {
+    height: 24px;
+    padding: 2px 6px;
+}
+
+/* ================================================================== */
+/* Print Layout: separate sheets with page breaks. The spacer shows    */
+/* the bottom of one page (with its page number), the gray canvas      */
+/* gap, then the top edge of the next page — like Word Print Layout.   */
+/* ================================================================== */
+
+body .vc-wordcord-pagebreak {
+    height: 96px;
+    margin: 10px calc(-1 * (var(--wc-paper-padding-x) + var(--wc-indent-left))) 10px
+        calc(-1 * (var(--wc-paper-padding-x) + var(--wc-indent-right)));
+    position: relative;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        var(--wc-paper) 0,
+        var(--wc-paper) 30px,
+        var(--wc-canvas) 30px,
+        var(--wc-canvas) 66px,
+        var(--wc-paper) 66px,
+        var(--wc-paper) 96px
+    );
+    box-shadow:
+        inset 0 30px 0 -29px rgba(0, 0, 0, 0.22),
+        inset 0 -30px 0 -29px rgba(0, 0, 0, 0.22),
+        inset 0 38px 12px -30px rgba(0, 0, 0, 0.35),
+        inset 0 -38px 12px -30px rgba(0, 0, 0, 0.35);
+}
+
+body .vc-wordcord-pagebreak::before {
+    content: "— " attr(data-page) " —";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6px;
+    text-align: center;
+    font-family: var(--wc-body-font);
+    font-size: 11.5px;
+    color: #808080;
+}
+
+body.vc-wordcord-dark .vc-wordcord-pagebreak::before {
+    color: #9a9a9a;
+}
+
+/* Web Layout: one continuous sheet, edge to edge, no page shadow */
+body.vc-wordcord-web-layout [class*="scrollerInner_"] {
+    width: calc(100% - 24px);
+    margin-top: 0;
+    margin-bottom: 0;
+    box-shadow: none;
+    border-left: none;
+    border-right: none;
+}
+
+/* Page break, Word-style: crisp page edges, a narrow gray canvas gap,
+   no heavy shadow bands. Footer margin (page number) + gap + header
+   margin, exactly like Word Print Layout at 100%. */
+body .vc-wordcord-pagebreak {
+    height: 72px;
+    margin-top: 0;
+    margin-bottom: 0;
+    background: var(--wc-paper);
+    box-shadow: none;
+}
+
+body .vc-wordcord-pagebreak::before {
+    top: 5px;
+    font-size: 11px;
+    color: #595959;
+}
+
+body .vc-wordcord-pagebreak::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 24px;
+    height: 24px;
+    background: var(--wc-canvas);
+    border-top: 1px solid #c6c6c6;
+    border-bottom: 1px solid #c6c6c6;
+    box-shadow:
+        0 2px 3px -1px rgba(0, 0, 0, 0.14),
+        0 -2px 3px -1px rgba(0, 0, 0, 0.08);
+}
+
+body.vc-wordcord-dark .vc-wordcord-pagebreak::after {
+    border-top-color: #3d3d3d;
+    border-bottom-color: #3d3d3d;
+}
